@@ -166,7 +166,7 @@ function translateNaYin(ch: string): string {
 }
 
 /** Translate a Chinese GanZhi pair (e.g. '甲子') to pinyin (e.g. 'Jia Zi'). */
-function translateGanZhi(gz: string): string {
+export function translateGanZhi(gz: string): string {
   if (!gz || gz.length < 2) return gz || '';
   const stem = translateStem(gz[0]);
   const branch = translateBranch(gz[1]);
