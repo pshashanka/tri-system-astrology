@@ -39,6 +39,7 @@ export function createMcpServer() {
           lng: z.number(),
         }).describe('Resolved birth coordinates in decimal degrees.'),
         timezone: z.string().nullable().describe('IANA timezone, or null if it could not be resolved.'),
+        attribution: z.string().optional().describe('Credit for the place data, when a place was looked up.'),
       }).describe('The birth data actually used for the calculation, after geocoding and defaulting.'),
       charts: z.object({
         western: z.looseObject({}).describe('Western (Tropical) chart: planets, houses (see houseSystem), aspects. elementBalance/modalityBalance count the placements listed in balanceIncludes.'),
@@ -103,6 +104,7 @@ export function createMcpServer() {
         lng: z.number(),
         displayName: z.string(),
       })).describe('Other distinct places matching the query, best first. Empty when the query is unambiguous.'),
+      attribution: z.string().describe('Credit for the place data.'),
     }),
     annotations: {
       title: 'Geocode Location',
@@ -120,6 +122,7 @@ export function createMcpServer() {
         displayName: result.displayName,
         timezone: result.timezone,
         alternatives: result.alternatives,
+        attribution: result.attribution,
       };
 
       return {

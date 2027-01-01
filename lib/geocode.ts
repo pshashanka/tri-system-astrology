@@ -1,14 +1,16 @@
 /**
  * Geocode a location string to lat/lng using OpenStreetMap Nominatim.
- * Also looks up the IANA timezone for the coordinates via BigDataCloud (free).
- * No API keys required for either service.
+ * Searches are cached and limited to one a second; timezones are looked up offline.
  */
 
+import { cachedSearch } from './nominatim-queue';
+import { timezoneAt } from './tz-lookup';
+
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
-const TIMEZONE_URL = 'https://api.bigdatacloud.net/data/timezone-by-location';
-const TIMEZONE_FALLBACK_URL = 'https://api.open-meteo.com/v1/forecast';
 const USER_AGENT = 'TriSystemAstrologyApp/1.0';
 const FETCH_TIMEOUT_MS = 5000;
+
+export const PLACE_ATTRIBUTION = 'Place data © OpenStreetMap contributors (openstreetmap.org/copyright)';
 
 // Nominatim often returns several hits for one town (a city node, its boundary,
 // a suburb). Candidates closer than this to an already-kept one are the same place.
@@ -28,6 +30,8 @@ export interface GeocodeResult {
   timezone: string | null;
   /** Other distinct places the query also matched, best match first. Empty when unambiguous. */
   alternatives: GeocodeCandidate[];
+  /** Credit that OpenStreetMap's licence asks to be shown. */
+  attribution: string;
 }
 
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -52,40 +56,6 @@ async function fetchWithTimeout(url: string): Promise<Response> {
   }
 }
 
-async function lookupTimezone(lat: number, lng: number): Promise<string | null> {
-  try {
-    const tzRes = await fetchWithTimeout(`${TIMEZONE_URL}?latitude=${lat}&longitude=${lng}`);
-    if (tzRes.ok) {
-      const tzData = await tzRes.json();
-      if (typeof tzData.ianaTimeId === 'string' && tzData.ianaTimeId.length > 0) {
-        return tzData.ianaTimeId;
-      }
-    }
-  } catch (err) {
-    console.error('Primary timezone lookup failed:', err);
-  }
-
-  try {
-    const params = new URLSearchParams({
-      latitude: String(lat),
-      longitude: String(lng),
-      current: 'temperature_2m',
-      timezone: 'auto',
-    });
-    const fallbackRes = await fetchWithTimeout(`${TIMEZONE_FALLBACK_URL}?${params}`);
-    if (fallbackRes.ok) {
-      const fallbackData = await fallbackRes.json();
-      if (typeof fallbackData.timezone === 'string' && fallbackData.timezone.length > 0) {
-        return fallbackData.timezone;
-      }
-    }
-  } catch (err) {
-    console.error('Fallback timezone lookup failed:', err);
-  }
-
-  return null;
-}
-
 export async function geocode(locationText: string): Promise<GeocodeResult> {
   if (!locationText || !locationText.trim()) {
     throw new Error('Location is required');
@@ -101,13 +71,14 @@ export async function geocode(locationText: string): Promise<GeocodeResult> {
     limit: String(MAX_CANDIDATES),
   });
 
-  const res = await fetchWithTimeout(`${NOMINATIM_URL}?${params}`);
-
-  if (!res.ok) {
-    throw new Error(`Geocoding failed: ${res.status}`);
-  }
-
-  const data = await res.json();
+  const key = trimmed.toLowerCase().replace(/\s+/g, ' ');
+  const data = await cachedSearch<any[]>(key, async () => {
+    const res = await fetchWithTimeout(`${NOMINATIM_URL}?${params}`);
+    if (!res.ok) {
+      throw new Error(`Geocoding failed: ${res.status}`);
+    }
+    return res.json();
+  });
 
   if (!data.length) {
     throw new Error(`Location not found: "${trimmed}"`);
@@ -135,13 +106,12 @@ export async function geocode(locationText: string): Promise<GeocodeResult> {
     kept.push(c);
   }
 
-  const timezone = await lookupTimezone(lat, lng);
-
   return {
     lat,
     lng,
     displayName: data[0].display_name,
-    timezone,
+    timezone: timezoneAt(lat, lng),
     alternatives: kept.slice(1),
+    attribution: PLACE_ATTRIBUTION,
   };
 }

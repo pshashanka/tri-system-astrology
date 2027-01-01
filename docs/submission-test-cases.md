@@ -170,6 +170,12 @@ in the bundled skill.
 
 ## Release notes
 
+**Version 1.1.1**
+
+- Timezones are looked up on the server instead of through outside services, using zones
+  that are accurate for births before 1970.
+- Place searches are cached, limited to one a second, and credited to OpenStreetMap.
+
 **Version 1.1.0**
 
 - New tool `calculate_timing`: Western transits with exact dates and retrograde passes,

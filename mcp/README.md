@@ -27,7 +27,7 @@ Look up a location by name and return coordinates + timezone.
 
 - Node.js 20+
 - `npm install` completed in the repo root
-- Internet access for Nominatim geocoding and BigDataCloud timezone lookup
+- Internet access for OpenStreetMap Nominatim place searches (timezones are looked up offline)
 
 No authentication or Railway deployment is required for MCP usage.
 

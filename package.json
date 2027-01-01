@@ -16,6 +16,7 @@
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.37.0",
     "astronomy-engine": "^2.1.19",
+    "geo-tz": "^8.1.11",
     "hono": "^4.9.8",
     "lunar-javascript": "^1.7.7",
     "openai": "^6.33.0",
