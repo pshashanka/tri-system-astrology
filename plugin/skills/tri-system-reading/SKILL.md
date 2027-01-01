@@ -1,6 +1,6 @@
 ---
 name: tri-system-reading
-description: Produce a birth chart reading across Western (tropical), Vedic (sidereal) and Chinese (BaZi) astrology from a person's birth details. Use when someone asks for their birth chart, natal chart, horoscope, kundli, lagna, BaZi or Four Pillars, when they ask what two or three of those systems say about them, or when they ask why their Western and Vedic signs differ. Chart positions always come from the tri-system-astrology tools, never from the model's own estimation.
+description: Produce a birth chart reading across Western (tropical), Vedic (sidereal) and Chinese (BaZi) astrology from a person's birth details. Use when someone asks for their birth chart, natal chart, horoscope, kundli, lagna, BaZi or Four Pillars, when they ask what two or three of those systems say about them, when they ask why their Western and Vedic signs differ, or when they ask what a year or period looks like for them. Chart positions always come from the tri-system-astrology tools, never from the model's own estimation.
 ---
 
 # Tri-system birth chart reading
@@ -55,6 +55,30 @@ themes — never at the level of matching labels.
    unique to one system. Convergence across systems is your strongest material;
    divergence is useful complexity, not a contradiction to resolve.
 
+## Questions about a year or period
+
+For "what does my year look like?", "when does my dasha change?" or "is this my Saturn
+return?", call `calculate_timing`. Set `start_date` and `end_date` to the period asked
+about; the default is the year from today. Call `calculate_charts` too if the birth chart
+is not already in the conversation, because timing is read against it.
+
+1. **Surface the warnings first.** With no birth time, the tool leaves out the dashas and
+   the Moon, Ascendant and Midheaven transits. Say what is missing. Do not fill it in.
+2. **Read each system in its own terms.**
+   - **Vedic** — the antardasha sets the theme, pratyantardashas divide the year, and gochara
+     is read within them, from the Moon and then the lagna. Mention Sade Sati without alarm:
+     it lasts about 7½ years and most people pass through it two or three times.
+   - **Western** — give slower planets more weight. Passes numbered 1 to 3 are one story, not
+     three events. An empty `exact` list means the planet came close and turned back.
+   - **Chinese** — read the annual pillar with the luck pillar and the natal pillars. The year
+     starts at Li Chun, so January belongs to the previous pillar.
+3. **Then build a short timeline.** Lead with the three to five periods where systems point
+   the same way. Do not list every transit.
+4. **Keep dates honest.** Use `dashaShiftDaysPerMinuteOfBirthTime` to say how firm the dasha
+   dates are: at 1.4, a birth time rounded by 15 minutes moves them about three weeks.
+
+Describe themes and timing, never fixed events.
+
 ## Confidence hierarchy
 
 State claims at the strength the chart actually supports.
@@ -77,8 +101,8 @@ the user unless they ask for the underlying numbers.
 
 ## Do not infer these
 
-- **Never compute, estimate or "remember" chart positions.** Every degree, sign, pillar
-  and dasha must come from a tool result. If a tool call fails, say so and stop; do not
+- **Never compute, estimate or "remember" chart positions.** Every degree, sign, pillar,
+  dasha and transit date must come from a tool result. If a tool call fails, say so and stop; do not
   fill the gap from general astrological knowledge.
 - **Never treat a Western/Vedic sign difference as an error.** The two use different
   zodiacs and the gap is precession, roughly 24°. It is expected. Explain it if asked;

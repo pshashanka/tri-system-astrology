@@ -958,6 +958,12 @@ app.get('/mcp-docs', (c) => {
       <li>Calculates Western (Tropical), Vedic (Sidereal), and Chinese (BaZi) birth charts.</li>
       <li>Parameters: <code>date</code> (required, YYYY-MM-DD), <code>time</code>, <code>location</code> or <code>lat</code>/<code>lng</code>/<code>timezone</code>, <code>gender</code>, <code>summary</code>.</li>
     </ul>
+    <p><code>calculate_timing</code></p>
+    <ul>
+      <li>Dates what is active in a period of up to 5 years: Western transits of Jupiter to Pluto, Vedic dasha sub-periods, sign transits and Sade Sati, and Chinese annual and luck pillars.</li>
+      <li>Parameters: the same birth details as <code>calculate_charts</code>, plus <code>start_date</code> (defaults to today) and <code>end_date</code> (defaults to one year later).</li>
+      <li>Conventions: 1&deg; transit orb, Lahiri ayanamsa, 365.25-day dasha years, solar years starting at Li Chun, dates in UTC.</li>
+    </ul>
     <p><code>geocode_location</code></p>
     <ul>
       <li>Looks up a location by name and returns coordinates and IANA timezone.</li>

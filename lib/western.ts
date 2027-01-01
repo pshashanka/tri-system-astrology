@@ -156,7 +156,7 @@ function degToSign(deg: number): SignInfo {
   };
 }
 
-function getPlanetLongitude(body: string, date: Date): number {
+export function getPlanetLongitude(body: string, date: Date): number {
   if (body === 'Sun') {
     return Astronomy.SunPosition(date).elon;
   }
@@ -181,7 +181,7 @@ function isRetrograde(body: string, date: Date): boolean {
   return diff < 0;
 }
 
-function computeAngles(date: Date, lat: number, lng: number): { asc: number; mc: number } {
+export function computeAngles(date: Date, lat: number, lng: number): { asc: number; mc: number } {
   const gmst = Astronomy.SiderealTime(date);
   const lst = ((gmst + lng / 15) % 24 + 24) % 24;
   const ramc = lst * 15;

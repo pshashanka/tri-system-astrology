@@ -23,7 +23,7 @@ Calls `calculate_charts` once, not once per system. Returns and interprets:
 
 - **Western** — Capricorn Sun, Pisces Moon, Scorpio rising
 - **Vedic** — Libra lagna, Sagittarius Sun, Aquarius Moon, Mercury mahadasha
-  running 15 Dec 2025 to 15 Dec 2042
+  running mid-December 2025 to mid-December 2042
 - **Chinese** — Yang Wood (Jia) Day Master, Dragon year
 
 Each system is read in its own vocabulary before any synthesis. The Western
@@ -96,7 +96,7 @@ performs no geocoding lookup. Echoes the resolved birth data back.
 **Expected behavior**
 
 Answers from the chart already returned rather than recalculating or
-inventing figures: Mercury mahadasha, 15 Dec 2025 to 15 Dec 2042, with the
+inventing figures: Mercury mahadasha, mid-December 2025 to mid-December 2042, with the
 Mercury antardasha running to 12 May 2028.
 
 ### 6. Moon near a nakshatra boundary — *spare, not a sixth entry*
@@ -169,6 +169,17 @@ in the bundled skill.
 ---
 
 ## Release notes
+
+**Version 1.1.0**
+
+- New tool `calculate_timing`: Western transits with exact dates and retrograde passes,
+  Vedic sub-periods, gochara and Sade Sati, and BaZi annual and luck pillars, for a period
+  of up to 5 years.
+- The skill now covers questions about a year or period.
+- Corrected the Lahiri ayanamsa. Dasha dates now match Swiss Ephemeris to within a day;
+  before, they could be out by several weeks for births far from 2000.
+- New warning when a birth is so close to a Chinese solar term that the time zone changes
+  the year or month pillar.
 
 **Version 1.0.1**
 
