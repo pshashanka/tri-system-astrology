@@ -120,7 +120,7 @@ export async function resolveBirth(input: ChartInput): Promise<ResolvedBirth> {
   if (timezone && !timezoneResolved) {
     warnings.push('Timezone offset calculation failed; birth time treated as UTC.');
   }
-  const termWarning = timezoneResolved ? solarTermWarning(localDate, utcDate) : null;
+  const termWarning = input.time ? null : solarTermWarning(localDate, utcDate);
   if (termWarning) warnings.push(termWarning);
 
   return {
@@ -154,13 +154,13 @@ export async function calculateAllCharts(input: ChartInput): Promise<ChartResult
 
   // Calculate all 3 charts in parallel
   // Western + Vedic need UTC for astronomical positions
-  // Chinese needs local wall-clock time for hour/day pillar
+  // Chinese needs local wall-clock time for the hour and day pillars, and UTC for the year and month
   const genderNum = input.gender === 'female' ? 0 : 1;
 
   const [western, vedic, chinese] = await Promise.all([
     Promise.resolve(calculateWesternChart(utcDate, lat, lng)),
     Promise.resolve(calculateVedicChart(utcDate, lat, lng)),
-    Promise.resolve(calculateChineseChart(localDate, genderNum)),
+    Promise.resolve(calculateChineseChart(localDate, genderNum, utcDate)),
   ]);
 
   // The Moon's nakshatra fixes the dasha sequence, and the Moon moves ~0.5° an hour.

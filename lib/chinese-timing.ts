@@ -1,7 +1,6 @@
 /** BaZi annual pillars and dated luck pillars, and how they relate to the natal pillars. */
 
-import { Solar } from 'lunar-javascript';
-import { BRANCHES, STEMS, TEN_GODS } from './chinese';
+import { BRANCHES, STEMS, TEN_GODS, birthLunar } from './chinese';
 
 const STEM_KEYS = Object.keys(STEMS);
 const BRANCH_KEYS = Object.keys(BRANCHES);
@@ -86,18 +85,15 @@ const toIndex = (ganZhi: string): PillarIndex => ({
   branch: BRANCH_KEYS.indexOf(ganZhi[1]),
 });
 
-/** localDate carries the birth wall-clock time in its UTC fields. */
-function eightChar(localDate: Date): any {
-  const bazi = Solar.fromYmdHms(
-    localDate.getUTCFullYear(), localDate.getUTCMonth() + 1, localDate.getUTCDate(),
-    localDate.getUTCHours(), localDate.getUTCMinutes(), localDate.getUTCSeconds(),
-  ).getLunar().getEightChar();
+/** localDate carries the birth wall-clock time in its UTC fields; utcDate is the actual instant. */
+function eightChar(localDate: Date, utcDate: Date): any {
+  const bazi = birthLunar(localDate, utcDate).getEightChar();
   bazi.setSect(1); // Same day-boundary convention as calculateChineseChart.
   return bazi;
 }
 
-export function natalPillars(localDate: Date, timeKnown: boolean): NatalPillars {
-  const bazi = eightChar(localDate);
+export function natalPillars(localDate: Date, utcDate: Date, timeKnown: boolean): NatalPillars {
+  const bazi = eightChar(localDate, utcDate);
   const pillars = [
     { name: 'natal year', index: toIndex(bazi.getYear()) },
     { name: 'natal month', index: toIndex(bazi.getMonth()) },
@@ -110,9 +106,9 @@ export function natalPillars(localDate: Date, timeKnown: boolean): NatalPillars 
 }
 
 export function luckPillarsInRange(
-  localDate: Date, gender: number, natal: NatalPillars, start: number, end: number,
+  localDate: Date, utcDate: Date, gender: number, natal: NatalPillars, start: number, end: number,
 ): DatedLuckPillar[] {
-  const yun = eightChar(localDate).getYun(gender);
+  const yun = eightChar(localDate, utcDate).getYun(gender);
   const first = yun.getStartSolar();
   // Index 0 is the time before the first luck pillar and has no pillar of its own.
   return yun.getDaYun(13).slice(1).flatMap((period: any, i: number) => {
