@@ -3,8 +3,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { Solar } from 'lunar-javascript';
 import { calculateTiming, resolveRange } from '../lib/timing';
-import { natalPillars, tenGod } from '../lib/chinese-timing';
-import { STEMS, TEN_GODS } from '../lib/chinese';
+import { luckPillarsInRange, natalPillars, tenGod } from '../lib/chinese-timing';
+import { STEMS, TEN_GODS, calculateChineseChart } from '../lib/chinese';
+import { calculateAllCharts } from '../lib/charts';
 import { calculateVedicChart, dateToJD, lahiriAyanamsa } from '../lib/vedic';
 import { createMcpServer } from '../mcp/index';
 
@@ -118,11 +119,34 @@ describe('calculateTiming', async () => {
   });
 });
 
-describe('solar term warning', () => {
-  it('names the right pillars for a birth just after Li Chun outside China', async () => {
-    // Li Chun was 12:40 UTC on 4 February 2000, which is 07:40 in New York.
-    const s = await calculateTiming({ ...BIRTH, date: '2000-02-04', time: '10:00', ...YEAR });
-    expect(s.warnings.some((w) => w.includes('Geng Chen and Wu Yin'))).toBe(true);
+describe('births near a solar term', () => {
+  // Li Chun was 12:40 UTC on 4 February 2000, which is 07:40 in New York.
+  const LI_CHUN = { ...BIRTH, date: '2000-02-04' };
+
+  it.each([['07:30', 'Ji Mao', 'Ding Chou'], ['07:50', 'Geng Chen', 'Wu Yin']])('uses the instant of Li Chun for a New York birth at %s', async (time, year, month) => {
+    const { charts, warnings } = await calculateAllCharts({ ...LI_CHUN, time });
+    expect(charts.chinese.pillars.year.full).toBe(year);
+    expect(charts.chinese.pillars.month.full).toBe(month);
+    expect(warnings.some((w) => w.includes('solar term'))).toBe(false);
+  });
+  it('keeps the day and hour pillars on the birth-place clock', () => {
+    const local = new Date('2000-02-04T23:30:00Z');
+    const beijing = calculateChineseChart(local, 1).pillars;
+    const newYork = calculateChineseChart(local, 1, new Date('2000-02-05T04:30:00Z')).pillars;
+    expect([newYork.day.full, newYork.hour.full]).toEqual([beijing.day.full, beijing.hour.full]);
+  });
+  it('starts luck pillars almost at once for a forward birth just before a term', () => {
+    // Male, yin year (Ji Mao) runs backward; female runs forward to Li Chun, ten minutes away.
+    const local = new Date('2000-02-04T07:30:00Z');
+    const utc = new Date('2000-02-04T12:30:00Z');
+    const luck = luckPillarsInRange(local, utc, 0, natalPillars(local, utc, true), 0, Date.UTC(2015, 0, 1));
+    expect(luck[0].from.slice(0, 7)).toBe('2000-02');
+    expect(luck[0].ganZhi).toBe('Wu Yin');
+  });
+  it('names both possibilities when the birth time is unknown', async () => {
+    const s = await calculateTiming({ ...LI_CHUN, time: undefined, ...YEAR });
+    const warning = s.warnings.find((w) => w.includes('solar term'))!;
+    expect(warning).toContain('Ji Mao and Ding Chou early in the day, Geng Chen and Wu Yin later');
   });
   it('stays quiet for an ordinary birth', async () => {
     const s = await calculateTiming({ ...BIRTH, ...YEAR });
@@ -136,7 +160,7 @@ describe('ten gods', () => {
     for (let i = 0; i < 400; i++) {
       const d = new Date(Date.UTC(1988, 2, 1 + i, 9));
       const bazi = Solar.fromYmdHms(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), 9, 0, 0).getLunar().getEightChar();
-      const { dayStem } = natalPillars(d, true);
+      const { dayStem } = natalPillars(d, new Date(d.getTime() - 8 * 3600000), true);
       expect(tenGod(dayStem, keys.indexOf(bazi.getYearGan()))).toBe(TEN_GODS[bazi.getYearShiShenGan()]);
       expect(tenGod(dayStem, keys.indexOf(bazi.getMonthGan()))).toBe(TEN_GODS[bazi.getMonthShiShenGan()]);
     }

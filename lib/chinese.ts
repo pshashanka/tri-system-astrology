@@ -385,45 +385,78 @@ export interface ChineseChart {
   lunarDate: { year: number; month: number; day: number; isLeapMonth: boolean };
 }
 
+const TERM_METHODS = ['Year', 'Month'].flatMap((p) => [
+  `get${p}GanExact`, `get${p}ZhiExact`, `get${p}GanIndexExact`, `get${p}ZhiIndexExact`,
+  `get${p}InGanZhiExact`, `get${p}XunExact`, `get${p}XunKongExact`,
+]);
+
+const BEIJING_OFFSET = 8 * 3600000;
+
+/** A lunar-javascript date for the clock reading held in the UTC fields of `clock`. */
+const toLunar = (clock: Date): any => Solar.fromYmdHms(
+  clock.getUTCFullYear(), clock.getUTCMonth() + 1, clock.getUTCDate(),
+  clock.getUTCHours(), clock.getUTCMinutes(), clock.getUTCSeconds(),
+).getLunar();
+
 /**
- * Calculate a complete BaZi (Four Pillars) chart.
- * @param date  - Birth date/time (UTC-adjusted)
- * @param gender - 1 = male, 0 = female (needed for Luck Pillar direction)
+ * The lunar date of a birth, with each part read from the right clock.
+ *
+ * The day and hour pillars follow the birth-place clock. The year and month pillars and
+ * the start of the luck pillars depend on solar terms, which are instants, and
+ * lunar-javascript tabulates those in Beijing time. Comparing them with the birth-place
+ * clock gives the wrong pillar for births near a term outside China, so those parts come
+ * from the same moment on a Beijing clock.
+ *
+ * @param localDate birth wall-clock time, held in the UTC fields
+ * @param utcDate   the actual instant of birth
  */
-/**
- * Solar terms are instants, and lunar-javascript tabulates them in Beijing time, but the
- * chart is built from the birth-place clock. Near a term those can fall on opposite sides
- * and give the wrong year or month pillar. Returns a warning naming the right ones.
- */
-export function solarTermWarning(localDate: Date, utcDate: Date): string | null {
-  const pillars = (d: Date): { year: string; month: string } => {
-    const bazi = Solar.fromYmdHms(
-      d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), 0,
-    ).getLunar().getEightChar();
-    return { year: bazi.getYear(), month: bazi.getMonth() };
-  };
-  const used = pillars(localDate);
-  const actual = pillars(new Date(utcDate.getTime() + 8 * 3600000));
-  if (used.year === actual.year && used.month === actual.month) return null;
-  return 'The birth falls within hours of a Chinese solar term. Allowing for the time zone, the year and month pillars are '
-    + `${translateGanZhi(actual.year)} and ${translateGanZhi(actual.month)}, not the ${translateGanZhi(used.year)} and `
-    + `${translateGanZhi(used.month)} used here. Results built on those pillars, including luck pillars, are unreliable.`;
+export function birthLunar(localDate: Date, utcDate: Date): any {
+  const beijing = new Date(utcDate.getTime() + BEIJING_OFFSET);
+  const lunar = toLunar(localDate);
+  const atTerms = toLunar(beijing);
+  for (const method of TERM_METHODS) lunar[method] = () => atTerms[method]();
+
+  // Luck pillars count from the birth to a solar term, so put the term on the birth-place clock.
+  const toLocal = localDate.getTime() - beijing.getTime();
+  for (const method of ['getPrevJie', 'getNextJie']) {
+    lunar[method] = () => {
+      const term = atTerms[method]().getSolar();
+      const clock = Date.UTC(
+        term.getYear(), term.getMonth() - 1, term.getDay(), term.getHour(), term.getMinute(), term.getSecond(),
+      );
+      return { getSolar: () => toLunar(new Date(clock + toLocal)).getSolar() };
+    };
+  }
+  return lunar;
 }
 
-export function calculateChineseChart(date: Date, gender: number = 1): ChineseChart {
-  // `date` carries the birth wall-clock time in its UTC fields (see
-  // makeBirthDateTime), so it must be read with the UTC getters. Using the
-  // local getters would shift every pillar by the server's own UTC offset,
-  // making BaZi output depend on where the process happens to run.
-  const year = date.getUTCFullYear();
-  const month = date.getUTCMonth() + 1;
-  const day = date.getUTCDate();
-  const hour = date.getUTCHours();
-  const minute = date.getUTCMinutes();
-  const second = date.getUTCSeconds();
+/**
+ * For a birth with no known time: a warning when a solar term falls on the birth day, since
+ * the year or month pillar then depends on the time.
+ */
+export function solarTermWarning(localDate: Date, utcDate: Date): string | null {
+  const midnight = Date.UTC(localDate.getUTCFullYear(), localDate.getUTCMonth(), localDate.getUTCDate());
+  const [first, last] = [midnight, midnight + 86399000].map((clock) => {
+    const shift = clock - localDate.getTime();
+    const bazi = birthLunar(new Date(clock), new Date(utcDate.getTime() + shift)).getEightChar();
+    return { year: bazi.getYear() as string, month: bazi.getMonth() as string };
+  });
+  if (first.month === last.month) return null;
+  const name = (p: typeof first): string => `${translateGanZhi(p.year)} and ${translateGanZhi(p.month)}`;
+  return `A Chinese solar term falls on the birth day, so the year and month pillars depend on the birth time: ${name(first)} `
+    + `early in the day, ${name(last)} later. Results built on those pillars, including luck pillars, are unreliable without a time.`;
+}
 
-  const solar = Solar.fromYmdHms(year, month, day, hour, minute, second);
-  const lunar = solar.getLunar();
+/**
+ * Calculate a complete BaZi (Four Pillars) chart.
+ * @param date    - Birth wall-clock time, held in the UTC fields (see makeBirthDateTime)
+ * @param gender  - 1 = male, 0 = female (needed for Luck Pillar direction)
+ * @param utcDate - The actual instant of birth. Defaults to reading `date` as Beijing time.
+ */
+export function calculateChineseChart(
+  date: Date, gender: number = 1, utcDate: Date = new Date(date.getTime() - BEIJING_OFFSET),
+): ChineseChart {
+  const lunar = birthLunar(date, utcDate);
   const bazi = lunar.getEightChar();
 
   // Use sect=1: early Zi hour (23:00-23:59) advances the day pillar to the next day.

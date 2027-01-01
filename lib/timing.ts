@@ -333,8 +333,8 @@ export async function calculateTiming(input: TimingInput, now = new Date()): Pro
   }
 
   // Chinese
-  const pillars = natalPillars(localDate, timeKnown);
-  const luckPillars = luckPillarsInRange(localDate, input.gender === 'female' ? 0 : 1, pillars, start, end);
+  const pillars = natalPillars(localDate, utcDate, timeKnown);
+  const luckPillars = luckPillarsInRange(localDate, utcDate, input.gender === 'female' ? 0 : 1, pillars, start, end);
   const liChun = (year: number): number => {
     const t = Astronomy.SearchSunLongitude(315, new Date(Date.UTC(year, 1, 1)), 10);
     if (!t) throw new Error(`Could not find the start of the solar year ${year}`);

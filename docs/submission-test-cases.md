@@ -184,8 +184,8 @@ in the bundled skill.
 - The skill now covers questions about a year or period.
 - Corrected the Lahiri ayanamsa. Dasha dates now match Swiss Ephemeris to within a day;
   before, they could be out by several weeks for births far from 2000.
-- New warning when a birth is so close to a Chinese solar term that the time zone changes
-  the year or month pillar.
+- Chinese year and month pillars, and luck pillar start dates, now use the exact moment of
+  each solar term. Before, births outside China close to a term could get the wrong month.
 
 **Version 1.0.1**
 

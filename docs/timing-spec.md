@@ -33,6 +33,7 @@ calculated dates and relationships only. Meaning is left to the reading.
 | Dasha year | 365.25 days | Mainstream; some software uses 360 days and gives earlier dates |
 | Ayanamsa, nodes | Lahiri, mean node | Same as `calculate_charts` |
 | Annual pillar boundary | Sun at 315 degrees (Li Chun), to the minute | BaZi practice; not Lunar New Year |
+| Natal year and month pillars, luck pillar start | The instant of birth against the instant of the solar term; day and hour pillars use the birth-place clock | Solar terms are astronomical events, the same moment everywhere |
 | Transit orb | 1 degree | Common for degree-based transits |
 | Houses | Whole Sign | Same as `calculate_charts` |
 | Dates | UTC | The user's current time zone is unknown |
