@@ -174,6 +174,9 @@ in the bundled skill.
 
 - Timezones are looked up on the server instead of through outside services, using zones
   that are accurate for births before 1970.
+- Both tools warn when a birth time error of 5 minutes or less would change the ascendant,
+  lagna, Day Master or hour pillar, and when they assumed a gender.
+- `calculate_timing` returns a null birth time when none was given, instead of 12:00.
 - Place searches are cached, limited to one a second, and credited to OpenStreetMap.
 
 **Version 1.1.0**

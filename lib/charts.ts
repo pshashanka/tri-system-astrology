@@ -5,13 +5,17 @@
  */
 
 import { geocode, type GeocodeResult } from './geocode';
-import { calculateWesternChart, type WesternChart } from './western';
-import { calculateVedicChart, type VedicChart } from './vedic';
-import { calculateChineseChart, solarTermWarning, type ChineseChart } from './chinese';
+import { calculateWesternChart, computeAngles, type WesternChart } from './western';
+import { SIGNS, calculateVedicChart, dateToJD, lahiriAyanamsa, toSidereal, type VedicChart } from './vedic';
+import { birthLunar, calculateChineseChart, solarTermWarning, translateGanZhi, type ChineseChart } from './chinese';
 import { makeBirthDateTime } from './timezone';
 
 // ~1 hour of lunar motion
 const MOON_NAKSHATRA_BOUNDARY_DEG = 0.5;
+
+// Recorded birth times are often rounded to the nearest five minutes.
+const BIRTH_TIME_MARGIN_MIN = 5;
+const MINUTE = 60_000;
 
 export interface ChartInput {
   date: string;       // YYYY-MM-DD
@@ -47,8 +51,38 @@ export interface ResolvedBirth {
   birthData: BirthData;
   utcDate: Date;
   localDate: Date;
-  /** Problems with the place, timezone or a nearby solar term. Says nothing about a missing time. */
+  /** Problems with the birth details given. A missing time is left to the caller to explain. */
   warnings: string[];
+}
+
+/** Says which results would change if the birth time were off by a few minutes, or null if none would. */
+function birthTimeWarning(localDate: Date, utcDate: Date, lat: number, lng: number): string | null {
+  const at = (minutes: number): Record<string, string> => {
+    const utc = new Date(utcDate.getTime() + minutes * MINUTE);
+    const { asc } = computeAngles(utc, lat, lng);
+    const sign = (longitude: number): string => SIGNS[Math.floor((((longitude % 360) + 360) % 360) / 30)];
+    const bazi = birthLunar(new Date(localDate.getTime() + minutes * MINUTE), utc).getEightChar();
+    bazi.setSect(1); // Same day-boundary convention as calculateChineseChart.
+    return {
+      'the Western ascendant and houses': sign(asc),
+      'the Vedic lagna and houses': sign(toSidereal(asc, lahiriAyanamsa(dateToJD(utc)))),
+      'the Chinese day pillar and Day Master': translateGanZhi(bazi.getDay()),
+      'the Chinese hour pillar': translateGanZhi(bazi.getTime()),
+    };
+  };
+  const given = at(0);
+  const found = new Map<string, string>();
+  for (let minutes = 1; minutes <= BIRTH_TIME_MARGIN_MIN; minutes++) {
+    for (const shift of [-minutes, minutes]) {
+      for (const [name, value] of Object.entries(at(shift))) {
+        if (value === given[name] || found.has(name)) continue;
+        found.set(name, `${name} (${given[name]}, but ${value} if born ${minutes} min ${shift < 0 ? 'earlier' : 'later'})`);
+      }
+    }
+  }
+  if (found.size === 0) return null;
+  return `A birth time error of ${BIRTH_TIME_MARGIN_MIN} minutes or less would change ${[...found.values()].join('; ')}. `
+    + 'Treat these as tentative unless the birth time is exact.';
 }
 
 /** Validate birth input, geocode it if needed, and convert the time. */
@@ -122,6 +156,11 @@ export async function resolveBirth(input: ChartInput): Promise<ResolvedBirth> {
   }
   const termWarning = input.time ? null : solarTermWarning(localDate, utcDate);
   if (termWarning) warnings.push(termWarning);
+  const timeWarning = input.time ? birthTimeWarning(localDate, utcDate, lat, lng) : null;
+  if (timeWarning) warnings.push(timeWarning);
+  if (!input.gender) {
+    warnings.push('No gender provided. BaZi luck pillars run in a direction set by gender and were calculated as male.');
+  }
 
   return {
     birthData: { date: input.date, time: timeStr, location: displayName, coordinates: { lat, lng }, timezone, ...(attribution && { attribution }) },

@@ -154,6 +154,37 @@ describe('births near a solar term', () => {
   });
 });
 
+describe('births near a time boundary', () => {
+  const LONDON = { lat: 51.5, lng: -0.1, timezone: 'Europe/London', gender: 'male' };
+  const margin = (warnings: string[]) => warnings.find((w) => w.includes('minutes or less'));
+
+  it('warns in both tools when the hour pillar changes a minute earlier', async () => {
+    const birth = { ...BIRTH, time: '15:00' };
+    for (const { warnings } of [await calculateAllCharts(birth), await calculateTiming({ ...birth, ...YEAR })]) {
+      expect(margin(warnings)).toMatch(/Chinese hour pillar \(.*if born 1 min earlier\)/);
+    }
+  });
+  it('warns when the ascendant or lagna is about to change sign', async () => {
+    expect(margin((await calculateAllCharts({ ...LONDON, date: '1958-09-05', time: '16:16' })).warnings))
+      .toContain('Western ascendant and houses (Capricorn, but Sagittarius if born 1 min earlier)');
+    expect(margin((await calculateAllCharts({ ...LONDON, date: '1967-12-20', time: '13:49' })).warnings))
+      .toContain('Vedic lagna and houses (Aries, but Taurus if born 2 min later)');
+  });
+  it('warns that the Day Master changes at 23:00', async () => {
+    const { warnings } = await calculateAllCharts({ ...LONDON, date: '1964-03-15', time: '22:58' });
+    expect(margin(warnings)).toContain('Day Master (Gui Hai, but Jia Zi if born 2 min later)');
+  });
+  it('says nothing about minutes when the time is unknown, and does not report noon as the birth time', async () => {
+    const s = await calculateTiming({ ...BIRTH, time: undefined, ...YEAR });
+    expect(margin(s.warnings)).toBeUndefined();
+    expect(s.birthData.time).toBeNull();
+  });
+  it('says in calculate_charts too when it assumed a gender', async () => {
+    const { warnings } = await calculateAllCharts({ ...BIRTH, gender: undefined });
+    expect(warnings.some((w) => w.includes('No gender provided'))).toBe(true);
+  });
+});
+
 describe('ten gods', () => {
   it('matches the calendar library for 400 consecutive days', () => {
     const keys = Object.keys(STEMS);

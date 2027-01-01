@@ -72,7 +72,7 @@ export interface Dasha {
 }
 
 export interface TimingResult {
-  birthData: BirthData;
+  birthData: Omit<BirthData, 'time'> & { time: string | null };
   range: { from: string; to: string; timezone: 'UTC' };
   western: { transits: Transit[]; signs: (SignStay & { house: number | null })[] };
   vedic: {
@@ -346,12 +346,10 @@ export async function calculateTiming(input: TimingInput, now = new Date()): Pro
     const to = liChun(y + 1);
     if (from < end && to > start) years.push(annualPillar(y, from, to, pillars, luckPillars));
   }
-  if (!input.gender) {
-    warnings.push('No gender provided. BaZi luck pillars run in a direction set by gender and were calculated as male.');
-  }
 
   return {
-    birthData,
+    // resolveBirth fills in noon, which must not be read back as the birth time.
+    birthData: { ...birthData, time: input.time ?? null },
     range: { from: iso(start), to: iso(end - DAY), timezone: 'UTC' },
     western: { transits, signs },
     vedic: { dashas, dashaShiftDaysPerMinuteOfBirthTime: shift, gochara },
