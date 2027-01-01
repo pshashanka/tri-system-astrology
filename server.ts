@@ -379,7 +379,6 @@ app.get('/', (c) => {
       <div class="cta-buttons">
         <a href="https://chatgpt.com/plugins/plugin_asdk_app_6ab00a7a2c988191a774ed0b87559eb3" class="btn btn-primary" target="_blank" rel="noopener">✦ Free Reading in ChatGPT</a>
         <a href="#claude" class="btn btn-secondary">Use It in Claude</a>
-        <a href="https://chatgpt.com/g/g-69d1f9d6e32c81918788c4faf40ef5da-tri-system-astrology" class="btn btn-secondary" target="_blank" rel="noopener">Use the Custom GPT</a>
         <a href="/privacy" class="btn btn-secondary">Privacy</a>
       </div>
     </section>
