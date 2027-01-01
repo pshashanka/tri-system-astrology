@@ -91,7 +91,8 @@ State claims at the strength the chart actually supports.
 ## Output format
 
 1. **Birth data used** — echo the resolved date, time, place and timezone so the user can
-   catch a wrong city or a mis-parsed time immediately. Surface any warnings here.
+   catch a wrong city or a mis-parsed time immediately. Surface any warnings here. When
+   `birthData` carries an `attribution`, show it once in small print under the birth data.
 2. **Western**, **Vedic**, **Chinese** — one section each, in their own vocabulary.
 3. **Where the systems converge** — the highest-confidence material.
 4. **Where they diverge** — presented as added dimension, not as error.

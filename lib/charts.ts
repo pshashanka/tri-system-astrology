@@ -29,6 +29,8 @@ export interface BirthData {
   location: string;
   coordinates: { lat: number; lng: number };
   timezone: string | null;
+  /** Credit to show when the place was looked up. */
+  attribution?: string;
 }
 
 export interface ChartResult {
@@ -72,6 +74,7 @@ export async function resolveBirth(input: ChartInput): Promise<ResolvedBirth> {
   let lng: number;
   let timezone: string | null;
   let displayName: string;
+  let attribution: string | undefined;
 
   if (input.lat != null && input.lng != null) {
     // Coordinates provided directly — skip geocoding
@@ -96,6 +99,7 @@ export async function resolveBirth(input: ChartInput): Promise<ResolvedBirth> {
     lng = geo.lng;
     timezone = geo.timezone;
     displayName = geo.displayName;
+    attribution = geo.attribution;
 
     if (!timezone) {
       warnings.push('Timezone lookup failed; birth time treated as UTC. Chart timing may be inaccurate.');
@@ -120,7 +124,7 @@ export async function resolveBirth(input: ChartInput): Promise<ResolvedBirth> {
   if (termWarning) warnings.push(termWarning);
 
   return {
-    birthData: { date: input.date, time: timeStr, location: displayName, coordinates: { lat, lng }, timezone },
+    birthData: { date: input.date, time: timeStr, location: displayName, coordinates: { lat, lng }, timezone, ...(attribution && { attribution }) },
     utcDate,
     localDate,
     warnings,

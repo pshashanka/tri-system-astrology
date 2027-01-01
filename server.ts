@@ -6,6 +6,8 @@ import { Hono } from 'hono';
 import { calculateAllCharts } from './lib/charts';
 import { authenticateRequest } from './lib/auth';
 import { createCorsHeaders } from './lib/cors';
+import { PLACE_ATTRIBUTION } from './lib/geocode';
+import { cachedSearch } from './lib/nominatim-queue';
 import { checkRateLimit, getClientIp } from './lib/ratelimit';
 import { summarizeCharts } from './lib/summarize';
 import { createMcpServer } from './mcp/index.js';
@@ -14,7 +16,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 const USER_AGENT = 'TriSystemAstrologyApp/1.0';
 const port = Number(process.env.PORT || 3000);
-const PRIVACY_EFFECTIVE_DATE = 'April 5, 2026';
+const PRIVACY_EFFECTIVE_DATE = 'January 1, 2027';
 const TERMS_EFFECTIVE_DATE = 'September 20, 2026';
 
 function normalizeBaseUrl(value?: string | null): string | null {
@@ -382,6 +384,7 @@ app.get('/', (c) => {
 
     <footer>
       <p>&copy; ${new Date().getFullYear()} Triad Astro &middot; <a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/support">Support</a> &middot; <a href="mailto:pshashanka@gmail.com">Contact</a></p>
+      <p>Place data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
     </footer>
   </div>
   <script>
@@ -536,8 +539,7 @@ app.get('/privacy', (c) => {
     <p>Depending on the request path and runtime configuration, submitted information may be processed by:</p>
     <ul>
       <li>Railway for application hosting and infrastructure logs</li>
-      <li>Nominatim / OpenStreetMap for location search and geocoding</li>
-      <li>BigDataCloud or similar timezone providers for timezone lookup</li>
+      <li>Nominatim / OpenStreetMap for location search and geocoding. Only the place name is sent. Timezones are looked up on our own server.</li>
       <li>Upstash Redis for rate limiting, if enabled</li>
       <li>OpenAI, if server-side summarization or related AI features are enabled in the future</li>
     </ul>
@@ -547,6 +549,8 @@ app.get('/privacy', (c) => {
       The service is not intended to maintain a permanent user profile database. Operational logs may
       temporarily contain request metadata and limited request details for debugging, security, and
       uptime monitoring. Retention periods depend on the hosting and logging providers configured for the deployment.
+      Place names that were searched are kept in memory, without birth details or anything that identifies who searched,
+      so the same search is not sent twice. They are cleared when the service restarts.
     </p>
 
     <h2>Data Security</h2>
@@ -966,7 +970,7 @@ app.get('/mcp-docs', (c) => {
     </ul>
     <p><code>geocode_location</code></p>
     <ul>
-      <li>Looks up a location by name and returns coordinates and IANA timezone.</li>
+      <li>Looks up a location by name and returns coordinates and IANA timezone. Place data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>; please keep this credit where you show results.</li>
       <li>Parameters: <code>query</code> (required, min 2 characters).</li>
     </ul>
 
@@ -1108,6 +1112,9 @@ app.post('/api/v1/charts', async (c) => {
     if (isClientError) {
       return c.json({ error: err.message, code: 'BAD_REQUEST' }, 400);
     }
+    if (err.message?.startsWith('Place lookup is busy')) {
+      return c.json({ error: err.message, code: 'BUSY' }, 503);
+    }
 
     return c.json({ error: 'Internal server error', code: 'INTERNAL_ERROR' }, 500);
   }
@@ -1135,15 +1142,22 @@ app.get('/api/v1/geocode', async (c) => {
   });
 
   try {
-    const response = await fetch(`${NOMINATIM_URL}?${params}`, {
-      headers: { 'User-Agent': USER_AGENT },
+    const data = await cachedSearch<any[] | null>(`suggestions:${q.toLowerCase().replace(/\s+/g, ' ')}`, async () => {
+      const response = await fetch(`${NOMINATIM_URL}?${params}`, {
+        headers: { 'User-Agent': USER_AGENT },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw new Error(`Geocoding failed: ${response.status}`);
+      return response.json();
+    }).catch((err) => {
+      console.error('v1/geocode upstream error:', err);
+      return null;
     });
 
-    if (!response.ok) {
+    if (!data) {
       return c.json({ error: 'Geocoding service unavailable', code: 'UPSTREAM_ERROR' }, 502);
     }
 
-    const data = await response.json();
     const suggestions = data.map((item: any) => {
       const address = item.address || {};
       const parts = [
@@ -1161,7 +1175,7 @@ app.get('/api/v1/geocode', async (c) => {
     });
 
     c.header('Cache-Control', 's-maxage=300, stale-while-revalidate');
-    return c.json({ suggestions });
+    return c.json({ suggestions, attribution: PLACE_ATTRIBUTION });
   } catch (err) {
     console.error('v1/geocode error:', err);
     return c.json({ error: 'Failed to fetch suggestions', code: 'INTERNAL_ERROR' }, 500);
