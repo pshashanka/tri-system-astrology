@@ -7,7 +7,7 @@
 import { geocode, type GeocodeResult } from './geocode';
 import { calculateWesternChart, type WesternChart } from './western';
 import { calculateVedicChart, type VedicChart } from './vedic';
-import { calculateChineseChart, type ChineseChart } from './chinese';
+import { calculateChineseChart, solarTermWarning, type ChineseChart } from './chinese';
 import { makeBirthDateTime } from './timezone';
 
 // ~1 hour of lunar motion
@@ -41,11 +41,16 @@ export interface ChartResult {
   warnings: string[];
 }
 
-/**
- * Calculate all three charts from user input.
- * Accepts either a location string (geocodes internally) or lat/lng/timezone.
- */
-export async function calculateAllCharts(input: ChartInput): Promise<ChartResult> {
+export interface ResolvedBirth {
+  birthData: BirthData;
+  utcDate: Date;
+  localDate: Date;
+  /** Problems with the place, timezone or a nearby solar term. Says nothing about a missing time. */
+  warnings: string[];
+}
+
+/** Validate birth input, geocode it if needed, and convert the time. */
+export async function resolveBirth(input: ChartInput): Promise<ResolvedBirth> {
   const warnings: string[] = [];
   const timeStr = input.time || '12:00';
 
@@ -60,15 +65,6 @@ export async function calculateAllCharts(input: ChartInput): Promise<ChartResult
   // Reject anything that does not survive the round trip.
   if (parsedDate.toISOString().slice(0, 10) !== input.date) {
     throw new Error(`Invalid date: ${input.date} is not a real calendar date`);
-  }
-
-  if (!input.time) {
-    warnings.push(
-      'No birth time provided; defaulting to 12:00 noon. Time-sensitive results are unreliable: '
-      + 'the Western ascendant, midheaven and houses; the Vedic lagna, houses and dasha dates '
-      + '(the Moon moves ~13° a day, which can shift the dasha periods by years); '
-      + 'and the Chinese hour pillar and element balance.'
-    );
   }
 
   // Resolve coordinates + timezone
@@ -120,6 +116,37 @@ export async function calculateAllCharts(input: ChartInput): Promise<ChartResult
   if (timezone && !timezoneResolved) {
     warnings.push('Timezone offset calculation failed; birth time treated as UTC.');
   }
+  const termWarning = timezoneResolved ? solarTermWarning(localDate, utcDate) : null;
+  if (termWarning) warnings.push(termWarning);
+
+  return {
+    birthData: { date: input.date, time: timeStr, location: displayName, coordinates: { lat, lng }, timezone },
+    utcDate,
+    localDate,
+    warnings,
+  };
+}
+
+/**
+ * Calculate all three charts from user input.
+ * Accepts either a location string (geocodes internally) or lat/lng/timezone.
+ */
+export async function calculateAllCharts(input: ChartInput): Promise<ChartResult> {
+  const birth = await resolveBirth(input);
+  const { utcDate, localDate } = birth;
+  const { lat, lng } = birth.birthData.coordinates;
+  const warnings: string[] = [];
+
+  if (!input.time) {
+    warnings.push(
+      'No birth time provided; defaulting to 12:00 noon. Time-sensitive results are unreliable: '
+      + 'the Western ascendant, midheaven and houses; the Vedic lagna, houses and dasha dates '
+      + '(the Moon moves ~13° a day, which can shift the dasha periods by years); '
+      + 'and the Chinese hour pillar and element balance.'
+    );
+  }
+
+  warnings.push(...birth.warnings);
 
   // Calculate all 3 charts in parallel
   // Western + Vedic need UTC for astronomical positions
@@ -148,13 +175,7 @@ export async function calculateAllCharts(input: ChartInput): Promise<ChartResult
   }
 
   return {
-    birthData: {
-      date: input.date,
-      time: timeStr,
-      location: displayName,
-      coordinates: { lat, lng },
-      timezone,
-    },
+    birthData: birth.birthData,
     charts: { western, vedic, chinese },
     warnings,
   };

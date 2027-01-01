@@ -20,6 +20,8 @@ them:
 
 Other things it handles:
 
+> What does 2027 look like for me?
+>
 > What Vedic dasha period am I in right now?
 >
 > What does my BaZi chart say about my elemental balance?
@@ -29,9 +31,10 @@ Other things it handles:
 ## What it includes
 
 **Connection to the Triad Astro service** at `api.triadastro.com`, providing
-two tools: `calculate_charts`, which computes all three charts from birth
-data, and `geocode_location`, which resolves a place name to coordinates and
-a timezone.
+three tools: `calculate_charts`, which computes all three charts from birth
+data; `calculate_timing`, which dates the transits, dashas and annual pillars in
+a period you choose; and `geocode_location`, which resolves a place name to
+coordinates and a timezone.
 
 **A reading skill** that teaches Claude how to gather birth data, resolve
 ambiguous birth places, read each tradition on its own terms, and work the

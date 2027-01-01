@@ -32,7 +32,7 @@ interface BranchInfo {
 }
 
 // Heavenly Stems: Chinese → pinyin + element + polarity
-const STEMS: Record<string, StemInfo> = {
+export const STEMS: Record<string, StemInfo> = {
   '甲': { pinyin: 'Jia', element: 'Wood', yinYang: 'Yang' },
   '乙': { pinyin: 'Yi', element: 'Wood', yinYang: 'Yin' },
   '丙': { pinyin: 'Bing', element: 'Fire', yinYang: 'Yang' },
@@ -46,7 +46,7 @@ const STEMS: Record<string, StemInfo> = {
 };
 
 // Earthly Branches: Chinese → pinyin + animal + native element
-const BRANCHES: Record<string, BranchInfo> = {
+export const BRANCHES: Record<string, BranchInfo> = {
   '子': { pinyin: 'Zi', animal: 'Rat', element: 'Water' },
   '丑': { pinyin: 'Chou', animal: 'Ox', element: 'Earth' },
   '寅': { pinyin: 'Yin', animal: 'Tiger', element: 'Wood' },
@@ -74,7 +74,7 @@ const ELEMENTS: Record<string, string> = {
 };
 
 // Ten Gods (十神) in Chinese → English
-const TEN_GODS: Record<string, string> = {
+export const TEN_GODS: Record<string, string> = {
   '比肩': 'Peer (Bi Jian)',
   '劫财': 'Rob Wealth (Jie Cai)',
   '食神': 'Eating God (Shi Shen)',
@@ -390,6 +390,26 @@ export interface ChineseChart {
  * @param date  - Birth date/time (UTC-adjusted)
  * @param gender - 1 = male, 0 = female (needed for Luck Pillar direction)
  */
+/**
+ * Solar terms are instants, and lunar-javascript tabulates them in Beijing time, but the
+ * chart is built from the birth-place clock. Near a term those can fall on opposite sides
+ * and give the wrong year or month pillar. Returns a warning naming the right ones.
+ */
+export function solarTermWarning(localDate: Date, utcDate: Date): string | null {
+  const pillars = (d: Date): { year: string; month: string } => {
+    const bazi = Solar.fromYmdHms(
+      d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), 0,
+    ).getLunar().getEightChar();
+    return { year: bazi.getYear(), month: bazi.getMonth() };
+  };
+  const used = pillars(localDate);
+  const actual = pillars(new Date(utcDate.getTime() + 8 * 3600000));
+  if (used.year === actual.year && used.month === actual.month) return null;
+  return 'The birth falls within hours of a Chinese solar term. Allowing for the time zone, the year and month pillars are '
+    + `${translateGanZhi(actual.year)} and ${translateGanZhi(actual.month)}, not the ${translateGanZhi(used.year)} and `
+    + `${translateGanZhi(used.month)} used here. Results built on those pillars, including luck pillars, are unreliable.`;
+}
+
 export function calculateChineseChart(date: Date, gender: number = 1): ChineseChart {
   // `date` carries the birth wall-clock time in its UTC fields (see
   // makeBirthDateTime), so it must be read with the UTC getters. Using the

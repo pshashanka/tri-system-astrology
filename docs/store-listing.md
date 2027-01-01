@@ -30,8 +30,11 @@ Triad Astro
 >
 > Ask your assistant to read a birth chart, compare what the three systems agree on, or explore a specific placement (sun sign, nakshatra, Four Pillars element), and it will geocode the location, compute precise planetary and pillar positions, and return structured chart data ready for interpretation.
 >
-> Two tools are available:
+> Ask what a year looks like, and it will date the slow-planet transits, Vedic dasha periods and Chinese annual pillars that apply.
+>
+> Three tools are available:
 > - `calculate_charts` — full or condensed tri-system chart data from date, time, and location (or explicit coordinates)
+> - `calculate_timing` — transits, dashas and annual pillars with dates, for any period up to 5 years
 > - `geocode_location` — resolve a place name to coordinates and timezone
 >
 > No account, API key, or sign-up is required — the server is free and open to connect.
