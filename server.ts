@@ -250,6 +250,37 @@ app.get('/', (c) => {
     .btn-primary { background: var(--accent); color: #0c0e1a; }
     .btn-secondary { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border); }
 
+    .btn-claude {
+      display: inline-flex;
+      align-items: center;
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--text);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      transition: transform 0.2s, background 0.2s;
+    }
+    .btn-claude:hover { transform: translateY(-2px); background: rgba(255,255,255,0.13); }
+
+    .claude { margin: 0 0 56px; scroll-margin-top: 24px; }
+    .claude h2 { font-size: 1.4rem; text-align: center; margin-bottom: 8px; }
+    .claude .intro { color: var(--muted); text-align: center; max-width: 560px; margin: 0 auto 28px; }
+    .claude-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+    .claude-card { min-width: 0; padding: 28px 24px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+    .claude-card h3 { font-size: 1.15rem; margin-bottom: 4px; }
+    .claude-card .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+    .claude-card ol { padding-left: 20px; }
+    .claude-card li { color: var(--muted); font-size: 0.95rem; margin-bottom: 12px; }
+    .claude-card li a { color: var(--accent); }
+    .claude-card strong { color: var(--text); font-weight: 600; }
+    .snippet { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 8px 8px 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: rgba(0,0,0,0.35); }
+    .snippet code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--text); font: 0.82rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
+    .snippet button { flex: none; min-height: 32px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 6px; background: rgba(255,255,255,0.08); color: var(--text); font: inherit; font-size: 0.8rem; cursor: pointer; }
+    .snippet button:hover { background: rgba(255,255,255,0.16); }
+
     footer {
       text-align: center;
       padding: 32px 0 40px;
@@ -268,7 +299,8 @@ app.get('/', (c) => {
       <h1>Triad Astro</h1>
       <p class="tagline">AI reads your birth chart across three ancient traditions — Western, Vedic &amp; Chinese — and reveals where they converge for deeper, more accurate insight.</p>
       <div class="hero-cta">
-        <a href="https://chatgpt.com/plugins/plugin_asdk_app_6ab00a7a2c988191a774ed0b87559eb3" class="btn-gpt" target="_blank" rel="noopener">✦ Get Your Free Reading</a>
+        <a href="https://chatgpt.com/plugins/plugin_asdk_app_6ab00a7a2c988191a774ed0b87559eb3" class="btn-gpt" target="_blank" rel="noopener">✦ Free Reading in ChatGPT</a>
+        <a href="#claude" class="btn-claude">Use It in Claude</a>
       </div>
     </header>
 
@@ -312,11 +344,41 @@ app.get('/', (c) => {
       </div>
     </section>
 
+    <section class="claude" id="claude">
+      <h2>Use Triad Astro in Claude</h2>
+      <p class="intro">Free, with no account, sign-in or API key for Triad Astro.</p>
+      <div class="claude-grid">
+        <div class="claude-card">
+          <h3>Claude app</h3>
+          <p class="sub">Add it once as a custom connector. Claude&rsquo;s Free plan allows one.</p>
+          <ol>
+            <li>Open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Customize &rarr; Connectors</a> in Claude.</li>
+            <li>Choose <strong>Add</strong>, then <strong>Add custom connector</strong>, and paste this URL:
+              <div class="snippet"><code>https://api.triadastro.com/api/v1/mcp</code><button type="button" data-copy>Copy</button></div></li>
+            <li>Start a chat with your birth date, time and place:
+              <div class="snippet"><code>Use Triad Astro to read my birth chart in all three systems. I was born on [date] at [time] in [city].</code><button type="button" data-copy>Copy</button></div></li>
+          </ol>
+        </div>
+        <div class="claude-card">
+          <h3>Claude Code</h3>
+          <p class="sub">The full plugin, including the guided three-system reading.</p>
+          <ol>
+            <li>Add the marketplace:
+              <div class="snippet"><code>/plugin marketplace add pshashanka/tri-system-astrology</code><button type="button" data-copy>Copy</button></div></li>
+            <li>Install the plugin:
+              <div class="snippet"><code>/plugin install triad-astro@triad-astro</code><button type="button" data-copy>Copy</button></div></li>
+            <li>Ask for a reading with your birth date, time and place.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
     <section class="cta">
       <h2>Discover What All Three Systems Say About You</h2>
-      <p>Get your complete tri-system birth chart reading — analyzed by AI, free via ChatGPT.</p>
+      <p>Get your complete tri-system birth chart reading — analyzed by AI, free in ChatGPT or Claude.</p>
       <div class="cta-buttons">
-        <a href="https://chatgpt.com/plugins/plugin_asdk_app_6ab00a7a2c988191a774ed0b87559eb3" class="btn btn-primary" target="_blank" rel="noopener">✦ Get Your Free Reading</a>
+        <a href="https://chatgpt.com/plugins/plugin_asdk_app_6ab00a7a2c988191a774ed0b87559eb3" class="btn btn-primary" target="_blank" rel="noopener">✦ Free Reading in ChatGPT</a>
+        <a href="#claude" class="btn btn-secondary">Use It in Claude</a>
         <a href="https://chatgpt.com/g/g-69d1f9d6e32c81918788c4faf40ef5da-tri-system-astrology" class="btn btn-secondary" target="_blank" rel="noopener">Use the Custom GPT</a>
         <a href="/privacy" class="btn btn-secondary">Privacy</a>
       </div>
@@ -326,6 +388,23 @@ app.get('/', (c) => {
       <p>&copy; ${new Date().getFullYear()} Triad Astro &middot; <a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/support">Support</a> &middot; <a href="mailto:pshashanka@gmail.com">Contact</a></p>
     </footer>
   </div>
+  <script>
+    document.querySelectorAll('[data-copy]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var code = button.previousElementSibling;
+        function done(label) {
+          button.textContent = label;
+          setTimeout(function () { button.textContent = 'Copy'; }, 1800);
+        }
+        function selectText() {
+          getSelection().selectAllChildren(code);
+          done('Selected');
+        }
+        if (!navigator.clipboard) return selectText();
+        navigator.clipboard.writeText(code.textContent).then(function () { done('Copied'); }, selectText);
+      });
+    });
+  </script>
 </body>
 </html>`);
 });
@@ -872,7 +951,7 @@ app.get('/mcp-docs', (c) => {
       only by per-IP rate limiting.
     </p>
     <ul>
-      <li><strong>Claude.ai:</strong> Settings &rarr; Connectors &rarr; Add custom connector, then paste the URL above.</li>
+      <li><strong>Claude.ai:</strong> Customize &rarr; Connectors &rarr; Add &rarr; Add custom connector, then paste the URL above.</li>
       <li><strong>Claude Desktop / stdio-only clients:</strong> use the <a href="https://www.npmjs.com/package/mcp-remote" target="_blank" rel="noopener">mcp-remote</a> bridge, pointed at the URL above.</li>
       <li><strong>Local development:</strong> run <code>npm run mcp</code> from the project to start a local stdio server using the same tool logic.</li>
     </ul>
