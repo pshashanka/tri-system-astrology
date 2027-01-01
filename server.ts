@@ -272,6 +272,7 @@ app.get('/', (c) => {
     .claude-card { min-width: 0; padding: 28px 24px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
     .claude-card h3 { font-size: 1.15rem; margin-bottom: 4px; }
     .claude-card .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+    .claude-card .prompt-label { color: var(--muted); font-size: 0.95rem; margin-top: 20px; }
     .claude-card ol { padding-left: 20px; }
     .claude-card li { color: var(--muted); font-size: 0.95rem; margin-bottom: 12px; }
     .claude-card li a { color: var(--accent); }
@@ -350,14 +351,10 @@ app.get('/', (c) => {
       <div class="claude-grid">
         <div class="claude-card">
           <h3>Claude app</h3>
-          <p class="sub">Add it once as a custom connector. Claude&rsquo;s Free plan allows one.</p>
-          <ol>
-            <li>Open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Customize &rarr; Connectors</a> in Claude.</li>
-            <li>Choose <strong>Add</strong>, then <strong>Add custom connector</strong>, and paste this URL:
-              <div class="snippet"><code>https://api.triadastro.com/api/v1/mcp</code><button type="button" data-copy>Copy</button></div></li>
-            <li>Start a chat with your birth date, time and place:
-              <div class="snippet"><code>Use Triad Astro to read my birth chart in all three systems. I was born on [date] at [time] in [city].</code><button type="button" data-copy>Copy</button></div></li>
-          </ol>
+          <p class="sub">Add Triad Astro from Claude&rsquo;s connector directory.</p>
+          <a href="https://claude.ai/directory/connectors/triad-astro" class="btn btn-primary" target="_blank" rel="noopener">Add to Claude</a>
+          <p class="prompt-label">Then start a chat with your birth date, time and place:</p>
+          <div class="snippet"><code>Use Triad Astro to read my birth chart in all three systems. I was born on [date] at [time] in [city].</code><button type="button" data-copy>Copy</button></div>
         </div>
         <div class="claude-card">
           <h3>Claude Code</h3>
@@ -950,7 +947,7 @@ app.get('/mcp-docs', (c) => {
       only by per-IP rate limiting.
     </p>
     <ul>
-      <li><strong>Claude.ai:</strong> Customize &rarr; Connectors &rarr; Add &rarr; Add custom connector, then paste the URL above.</li>
+      <li><strong>Claude.ai:</strong> add <a href="https://claude.ai/directory/connectors/triad-astro" target="_blank" rel="noopener">Triad Astro from the connector directory</a>. To add it by hand instead, go to Customize &rarr; Connectors &rarr; Add &rarr; Add custom connector and paste the URL above.</li>
       <li><strong>Claude Desktop / stdio-only clients:</strong> use the <a href="https://www.npmjs.com/package/mcp-remote" target="_blank" rel="noopener">mcp-remote</a> bridge, pointed at the URL above.</li>
       <li><strong>Local development:</strong> run <code>npm run mcp</code> from the project to start a local stdio server using the same tool logic.</li>
     </ul>
